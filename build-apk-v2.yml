@@ -1,0 +1,43 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: دریافت فایل‌ها
+        uses: actions/checkout@v4
+
+      - name: نصب جاوا
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: استخراج پروژه
+        run: |
+          mkdir project
+          unzip -q *.zip -d project
+
+      - name: ساخت APK
+        run: |
+          PROJECT_DIR=$(find project -name settings.gradle -printf '%h\n' | head -n 1)
+          cd "$PROJECT_DIR"
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
+
+      - name: دریافت فایل APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PARHAM-CRYPTO-AI
+          path: project/**/app/build/outputs/apk/debug/*.apk
